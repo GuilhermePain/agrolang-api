@@ -46,6 +46,7 @@ Todas atrás de `RequireSession`, com SQL escopado ao dono (`JOIN properties/pro
 |---|---|---|
 | `POST /demo/alerts` | `property_id`, `alert_type`, `level`, `channels` (`in_app`, `whatsapp`, `push`) | Cria o alerta e, conforme `channels`, o log de WhatsApp e o push. Período: hoje até hoje + 2 dias. Devolve alerta, log, mensagem e estado do push. |
 | `POST /demo/notifications/{id}/advance` | — | Avança o log de demo: `sent` → `delivered` → `read`, preenchendo `delivered_at` / `read_at`. |
+| `POST /demo/resolve` | — | Resolve (`resolved_at = now()`) todos os alertas `is_demo` abertos do usuário. Usado pelo preset "Voltar ao normal". |
 | `DELETE /demo/alerts` | — | Apaga os alertas `is_demo` do usuário e os logs de WhatsApp ligados a eles. |
 
 Validações: `alert_type` ∈ {`severe_water_stress`, `frost`, `heat_wave`, `heavy_rain`} e `level` ∈ {`medium`, `critical`}, contra o enum do pacote `risk`. A mensagem usa o `notifier.BuildMessage` real.
@@ -63,7 +64,7 @@ Validações: `alert_type` ∈ {`severe_water_stress`, `frost`, `heat_wave`, `he
 Página `/demo`, no mesmo estilo visual do app (bordas grossas, fonte mono, tokens existentes):
 
 1. **Propriedade alvo:** select com as propriedades do usuário, mostrando cultura e risco atual.
-2. **Presets de um clique:** Geada (crítico), Onda de calor (crítico), Estresse hídrico severo (crítico), Chuva forte (médio) e "Voltar ao normal" (resolve os alertas de demo).
+2. **Presets de um clique:** Geada (crítico), Onda de calor (crítico), Estresse hídrico severo (crítico), Chuva forte (médio) e "Voltar ao normal" (chama /demo/resolve).
 3. **Modo personalizado** (recolhido): tipo e nível livres.
 4. **Canais:** toggles In-app e WhatsApp (ligados por padrão). Push desabilitado com a etiqueta "aguardando PWA" até a fase 2.
 5. **Painel de resultado:** mockup de conversa de WhatsApp com a mensagem real; ticks evoluem enviado → entregue → lido (a página chama `advance` em ~2 s e ~5 s). Lista dos alertas gerados e botão "Limpar alertas de demo".

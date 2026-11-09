@@ -103,10 +103,10 @@ func (r *AlertRepository) ResolveInactiveForProperty(ctx context.Context, proper
 	var args []any
 
 	if len(activeAlertTypes) == 0 {
-		query = `UPDATE alerts SET resolved_at = now() WHERE property_id = $1 AND resolved_at IS NULL`
+		query = `UPDATE alerts SET resolved_at = now() WHERE property_id = $1 AND resolved_at IS NULL AND is_demo = false`
 		args = []any{propertyID}
 	} else {
-		query = `UPDATE alerts SET resolved_at = now() WHERE property_id = $1 AND resolved_at IS NULL AND alert_type != ALL($2)`
+		query = `UPDATE alerts SET resolved_at = now() WHERE property_id = $1 AND resolved_at IS NULL AND is_demo = false AND alert_type != ALL($2)`
 		args = []any{propertyID, activeAlertTypes}
 	}
 
