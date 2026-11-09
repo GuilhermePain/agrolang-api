@@ -2,6 +2,7 @@
 // the server actions in app/actions/*, never through this module.
 import { redirect } from "next/navigation";
 import { API_URL } from "./config";
+import type { DemoAlertResult, DemoChannel } from "./demo";
 import { getSessionToken } from "./session";
 import type {
   Alert,
@@ -174,4 +175,29 @@ export function login(email: string, password: string): Promise<SessionResponse>
 
 export function logout(): Promise<void> {
   return apiRequest<void>("/auth/logout", { method: "POST" });
+}
+
+// demo (pitch alert generator)
+
+export type NewDemoAlert = {
+  property_id: string;
+  alert_type: string;
+  level: string;
+  channels: DemoChannel[];
+};
+
+export function createDemoAlert(payload: NewDemoAlert): Promise<DemoAlertResult> {
+  return apiRequest<DemoAlertResult>("/demo/alerts", { method: "POST", body: payload });
+}
+
+export function advanceDemoNotification(id: string): Promise<NotificationLog> {
+  return apiRequest<NotificationLog>(`/demo/notifications/${id}/advance`, { method: "POST", body: {} });
+}
+
+export function resolveDemoAlerts(): Promise<{ resolved: number }> {
+  return apiRequest<{ resolved: number }>("/demo/resolve", { method: "POST", body: {} });
+}
+
+export function clearDemoAlerts(): Promise<{ deleted: number }> {
+  return apiRequest<{ deleted: number }>("/demo/alerts", { method: "DELETE" });
 }
