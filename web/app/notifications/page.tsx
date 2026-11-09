@@ -3,6 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import { orFallback } from "@/lib/fallback";
 import { listRecentNotifications, listProducers, type NotificationLog, type Producer } from "@/lib/api";
 import TriggerScanButton from "@/components/TriggerScanButton";
+import AutoRefresh from "@/components/AutoRefresh";
 
 const statusBadges: Record<string, { label: string; class: string }> = {
   sent: { label: "Enviado", class: "bg-paper-deep text-ink border-line" },
@@ -35,6 +36,7 @@ export default async function NotificationsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-5 sm:p-8">
+      <AutoRefresh />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b-2 border-ink pb-5 rise-in">
         <div>
           <Link

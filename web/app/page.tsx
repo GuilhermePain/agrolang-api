@@ -2,6 +2,7 @@ import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { listProperties, getPropertyAlerts, listRecentAlerts, type Alert } from "@/lib/api";
 import DashboardView from "@/components/DashboardView";
+import AutoRefresh from "@/components/AutoRefresh";
 import { orFallback } from "@/lib/fallback";
 import {
   CONCERN_LABELS,
@@ -62,6 +63,7 @@ export default async function Home() {
 
   return (
     <div className="flex flex-1 flex-col h-full min-h-0 overflow-y-auto lg:overflow-hidden">
+      <AutoRefresh />
       {/* CABEÇALHO COMPACTO (ESTÁTICO NO TOPO) */}
       <header className="shrink-0 relative border-b-2 border-ink px-4 py-2.5 sm:px-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
