@@ -10,6 +10,7 @@ import (
 	"github.com/GuilhermePain/agrolang-api/internal/auth"
 	"github.com/GuilhermePain/agrolang-api/internal/handler"
 	"github.com/GuilhermePain/agrolang-api/internal/model"
+	"github.com/GuilhermePain/agrolang-api/internal/push"
 	"github.com/GuilhermePain/agrolang-api/internal/repository"
 )
 
@@ -38,6 +39,7 @@ func testRouter(sessions handler.SessionLookup) http.Handler {
 		notifications: handler.NewNotificationHandler(nil),
 		webhook:       handler.NewWebhookHandler(nil),
 		scan:          handler.NewScanHandler(nil),
+		demo:          handler.NewDemoHandler(nil, nil, push.Noop{}),
 	})
 }
 
@@ -75,6 +77,10 @@ func TestRouter_ProtectedRoutesRequireSession(t *testing.T) {
 		{"GET", "/alerts"},
 		{"POST", "/alerts/x/resolve"},
 		{"GET", "/notifications"},
+		{"POST", "/demo/alerts"},
+		{"DELETE", "/demo/alerts"},
+		{"POST", "/demo/resolve"},
+		{"POST", "/demo/notifications/x/advance"},
 		{"GET", "/nope"},
 	}
 	auths := map[string]map[string]string{

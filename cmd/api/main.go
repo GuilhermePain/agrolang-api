@@ -17,6 +17,7 @@ import (
 	"github.com/GuilhermePain/agrolang-api/internal/handler"
 	"github.com/GuilhermePain/agrolang-api/internal/model"
 	"github.com/GuilhermePain/agrolang-api/internal/notifier"
+	"github.com/GuilhermePain/agrolang-api/internal/push"
 	"github.com/GuilhermePain/agrolang-api/internal/repository"
 	"github.com/GuilhermePain/agrolang-api/internal/weather"
 )
@@ -57,6 +58,7 @@ func main() {
 	userRepo := repository.NewUserRepository(pool)
 	signupRepo := repository.NewSignupRepository(pool)
 	notificationRepo := repository.NewNotificationRepository(pool)
+	demoRepo := repository.NewDemoRepository(pool)
 
 	weatherClient := weather.NewOpenMeteoClient(weather.WithBaseURL(cfg.OpenMeteoBaseURL))
 	notifierClient := notifier.NewClient(cfg.EvolutionAPIURL, cfg.EvolutionAPIKey)
@@ -77,6 +79,7 @@ func main() {
 		notifications: handler.NewNotificationHandler(notificationRepo),
 		webhook:       handler.NewWebhookHandler(notificationRepo),
 		scan:          scanHandler,
+		demo:          handler.NewDemoHandler(demoRepo, notificationRepo, push.Noop{}),
 	})
 
 	addr := ":" + cfg.HTTPPort
@@ -114,6 +117,7 @@ type routerDeps struct {
 	notifications *handler.NotificationHandler
 	webhook       *handler.WebhookHandler
 	scan          *handler.ScanHandler
+	demo          *handler.DemoHandler
 }
 
 // newRouter assembles the HTTP handler. It is pure (no I/O) so the route
@@ -147,6 +151,11 @@ func newRouter(d routerDeps) http.Handler {
 	d.properties.Register(protected)
 	d.alerts.Register(protected)
 	d.notifications.Register(protected)
+
+	// Pitch/demo alert generator: logged-in users only, scoped to their own
+	// properties (see DemoHandler).
+	d.demo.Register(protected)
+
 	root.Handle("/", handler.RequireSession(d.sessions)(protected))
 
 	return handler.WithCORS(root)
