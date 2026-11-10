@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -21,6 +22,9 @@ const (
 	channelPush     = "push"
 
 	demoAlertDuration = 48 * time.Hour
+
+	// maxDemoBodyBytes caps POST /demo/alerts; the real payload is ~150 bytes.
+	maxDemoBodyBytes = 64 << 10
 )
 
 var demoAlertTypes = map[string]risk.Alert{
@@ -94,7 +98,7 @@ func (h *DemoHandler) create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req createDemoAlertRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxDemoBodyBytes)).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
@@ -111,6 +115,7 @@ func (h *DemoHandler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
+		log.Printf("handler: demo load property: %v", err)
 		writeError(w, http.StatusInternalServerError, "failed to load property")
 		return
 	}
@@ -127,6 +132,7 @@ func (h *DemoHandler) create(w http.ResponseWriter, r *http.Request) {
 		PeriodEnd:   end,
 	})
 	if err != nil {
+		log.Printf("handler: demo create alert: %v", err)
 		writeError(w, http.StatusInternalServerError, "failed to create alert")
 		return
 	}
@@ -138,7 +144,7 @@ func (h *DemoHandler) create(w http.ResponseWriter, r *http.Request) {
 			resp.WhatsApp = "skipped_no_phone"
 		} else {
 			propertyID := target.PropertyID
-			log, err := h.logs.Create(r.Context(), model.NotificationLog{
+			entry, err := h.logs.Create(r.Context(), model.NotificationLog{
 				AlertID:    &created.ID,
 				ProducerID: target.ProducerID,
 				PropertyID: &propertyID,
@@ -147,10 +153,11 @@ func (h *DemoHandler) create(w http.ResponseWriter, r *http.Request) {
 				Status:     model.NotificationStatusSent,
 			})
 			if err != nil {
+				log.Printf("handler: demo create notification log: %v", err)
 				writeError(w, http.StatusInternalServerError, "failed to create notification log")
 				return
 			}
-			resp.Notification = &log
+			resp.Notification = &entry
 			resp.WhatsApp = "sent"
 		}
 	}
@@ -163,6 +170,7 @@ func (h *DemoHandler) create(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, push.ErrUnavailable):
 			resp.Push = "unavailable"
 		default:
+			log.Printf("handler: demo push: %v", err)
 			resp.Push = "failed"
 		}
 	}
@@ -203,16 +211,17 @@ func (h *DemoHandler) advance(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log, err := h.store.AdvanceLogForUser(r.Context(), r.PathValue("id"), user.ID)
+	entry, err := h.store.AdvanceLogForUser(r.Context(), r.PathValue("id"), user.ID)
 	if errors.Is(err, repository.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "notification not found or already read")
 		return
 	}
 	if err != nil {
+		log.Printf("handler: demo advance notification: %v", err)
 		writeError(w, http.StatusInternalServerError, "failed to advance notification")
 		return
 	}
-	writeJSON(w, http.StatusOK, log)
+	writeJSON(w, http.StatusOK, entry)
 }
 
 func (h *DemoHandler) resolve(w http.ResponseWriter, r *http.Request) {
@@ -223,6 +232,7 @@ func (h *DemoHandler) resolve(w http.ResponseWriter, r *http.Request) {
 
 	n, err := h.store.ResolveForUser(r.Context(), user.ID)
 	if err != nil {
+		log.Printf("handler: demo resolve alerts: %v", err)
 		writeError(w, http.StatusInternalServerError, "failed to resolve demo alerts")
 		return
 	}
@@ -237,6 +247,7 @@ func (h *DemoHandler) clear(w http.ResponseWriter, r *http.Request) {
 
 	n, err := h.store.ClearForUser(r.Context(), user.ID)
 	if err != nil {
+		log.Printf("handler: demo clear alerts: %v", err)
 		writeError(w, http.StatusInternalServerError, "failed to clear demo alerts")
 		return
 	}

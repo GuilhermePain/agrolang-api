@@ -26,6 +26,7 @@ type fakeDemoStore struct {
 	resolvedFor  string
 	clearedFor   string
 	advanceLogID string
+	createErr    error
 }
 
 func (f *fakeDemoStore) TargetForUser(_ context.Context, propertyID, userID string) (repository.DemoTarget, error) {
@@ -38,6 +39,9 @@ func (f *fakeDemoStore) TargetForUser(_ context.Context, propertyID, userID stri
 }
 
 func (f *fakeDemoStore) CreateAlert(_ context.Context, a model.Alert) (model.Alert, error) {
+	if f.createErr != nil {
+		return model.Alert{}, f.createErr
+	}
 	a.ID = "alert-1"
 	a.TriggeredAt = time.Now()
 	f.created = append(f.created, a)
@@ -256,6 +260,39 @@ func TestDemoHandler_Create_InvalidInput_Returns400(t *testing.T) {
 				t.Error("nothing may be created for invalid input")
 			}
 		})
+	}
+}
+
+func TestDemoHandler_Create_OversizedBody_Returns400(t *testing.T) {
+	mux, store, logs, _ := newDemoFixture("5581988887777")
+	// Valid JSON prefix, then padding well past the body limit.
+	body := `{"property_id":"prop-1","alert_type":"frost","level":"critical","channels":["in_app"],"pad":"` +
+		strings.Repeat("a", 128<<10) + `"}`
+
+	rec := demoRequest(mux, http.MethodPost, "/demo/alerts", body)
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("want 400, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), "invalid request body") {
+		t.Errorf("want the invalid request body error, got %s", rec.Body.String())
+	}
+	if len(store.created) != 0 || len(logs.created) != 0 {
+		t.Error("nothing may be created for an oversized body")
+	}
+}
+
+func TestDemoHandler_Create_StoreError_Returns500(t *testing.T) {
+	mux, store, logs, _ := newDemoFixture("5581988887777")
+	store.createErr = errors.New("db down")
+
+	rec := demoRequest(mux, http.MethodPost, "/demo/alerts", frostBody)
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("want 500, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if len(logs.created) != 0 {
+		t.Error("no notification log may be written when the alert failed")
 	}
 }
 
