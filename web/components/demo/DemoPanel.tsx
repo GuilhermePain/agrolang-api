@@ -37,7 +37,10 @@ type Run = {
   status: string;
 };
 
-const typeLabel = (v: string) => DEMO_ALERT_TYPES.find((t) => t.value === v)?.label ?? v;
+// Shown when a server action throws (API down, network failure) instead of returning { ok: false }.
+const CONNECTION_ERROR = "Falha de conexão com o servidor. Confira se a API está no ar e tente de novo.";
+
+const typeLabel =(v: string) => DEMO_ALERT_TYPES.find((t) => t.value === v)?.label ?? v;
 
 const btn =
   "border-2 border-ink bg-card px-3 py-2 font-mono text-xs font-semibold uppercase tracking-wide text-ink shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition hover:bg-ink hover:text-paper active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50";
@@ -68,8 +71,12 @@ export default function DemoPanel({ properties }: { properties: DemoPropertyOpti
   function scheduleTicks(key: string, notificationId: string) {
     const step = (delay: number) =>
       setTimeout(async () => {
-        const res = await advanceDemoNotificationAction(notificationId);
-        if (res.ok) setRunStatus(key, res.data.status);
+        try {
+          const res = await advanceDemoNotificationAction(notificationId);
+          if (res.ok) setRunStatus(key, res.data.status);
+        } catch {
+          // Cosmetic tick animation: a failed call just leaves the ticks as they are.
+        }
       }, delay);
     timers.current.push(
       step(DEMO_TICK_DELAYS_MS.delivered),
@@ -106,6 +113,8 @@ export default function DemoPanel({ properties }: { properties: DemoPropertyOpti
       ]);
       setInfo(whatsappNotice(res.data));
       if (res.data.notification) scheduleTicks(key, res.data.notification.id);
+    } catch {
+      setError(CONNECTION_ERROR);
     } finally {
       setBusy(false);
     }
@@ -119,6 +128,8 @@ export default function DemoPanel({ properties }: { properties: DemoPropertyOpti
       const res = await resolveDemoAlertsAction();
       if (!res.ok) setError(res.error);
       else setInfo(`${res.data.resolved} alerta(s) de demonstração resolvido(s).`);
+    } catch {
+      setError(CONNECTION_ERROR);
     } finally {
       setBusy(false);
     }
@@ -138,6 +149,8 @@ export default function DemoPanel({ properties }: { properties: DemoPropertyOpti
       timers.current.length = 0;
       setRuns([]);
       setInfo(`${res.data.deleted} alerta(s) de demonstração apagado(s).`);
+    } catch {
+      setError(CONNECTION_ERROR);
     } finally {
       setBusy(false);
     }
