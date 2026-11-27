@@ -43,7 +43,7 @@ export type DemoAlertResult = {
   notification: NotificationLog | null;
   message: string;
   whatsapp: "off" | "sent" | "skipped_no_phone";
-  push: "off" | "sent" | "unavailable" | "failed";
+  push: "off" | "sent" | "no_devices" | "unavailable" | "failed";
 };
 
 /** WhatsApp-style ticks for a delivery status. */
@@ -53,10 +53,21 @@ export function ticksFor(status: string): { count: 1 | 2; read: boolean } {
   return { count: 1, read: false };
 }
 
-/** In-app is always on (the alert itself); WhatsApp is optional. Push is added in phase 2. */
-export function channelsPayload(whatsapp: boolean): DemoChannel[] {
-  return whatsapp ? ["in_app", "whatsapp"] : ["in_app"];
+/** In-app is always on (the alert itself); WhatsApp and push are optional. */
+export function channelsPayload(whatsapp: boolean, push: boolean): DemoChannel[] {
+  const channels: DemoChannel[] = ["in_app"];
+  if (whatsapp) channels.push("whatsapp");
+  if (push) channels.push("push");
+  return channels;
 }
+
+export const PUSH_STATUS_LABELS: Record<DemoAlertResult["push"], string> = {
+  off: "desligado",
+  sent: "enviado",
+  no_devices: "nenhum celular ativado",
+  unavailable: "indisponível",
+  failed: "falhou",
+};
 
 /** A warning to show next to the result, or null when everything went as asked. */
 export function whatsappNotice(result: DemoAlertResult): string | null {
@@ -64,4 +75,16 @@ export function whatsappNotice(result: DemoAlertResult): string | null {
     return "O produtor desta propriedade não tem telefone cadastrado: o alerta in-app foi criado, mas nenhuma mensagem de WhatsApp foi registrada.";
   }
   return null;
+}
+
+/** Every warning for a result (push and WhatsApp), or null when there is none. */
+export function resultNotice(result: DemoAlertResult): string | null {
+  const pushWarnings: Partial<Record<DemoAlertResult["push"], string>> = {
+    no_devices:
+      "Nenhum celular recebeu o push: entre no app pelo celular com esta mesma conta e toque em “Ativar notificações”.",
+    unavailable: "O push não está configurado no servidor.",
+    failed: "O envio do push falhou. Tente gerar o alerta de novo.",
+  };
+  const notices = [pushWarnings[result.push], whatsappNotice(result)].filter(Boolean);
+  return notices.length > 0 ? notices.join(" ") : null;
 }

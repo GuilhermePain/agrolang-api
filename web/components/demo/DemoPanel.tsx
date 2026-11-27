@@ -12,8 +12,9 @@ import {
   DEMO_LEVELS,
   DEMO_PRESETS,
   DEMO_TICK_DELAYS_MS,
+  PUSH_STATUS_LABELS,
   channelsPayload,
-  whatsappNotice,
+  resultNotice,
   type DemoAlertResult,
   type DemoAlertType,
   type DemoLevel,
@@ -48,6 +49,7 @@ const btn =
 export default function DemoPanel({ properties }: { properties: DemoPropertyOption[] }) {
   const [propertyId, setPropertyId] = useState(properties[0]?.id ?? "");
   const [whatsapp, setWhatsapp] = useState(true);
+  const [push, setPush] = useState(true);
   const [customOpen, setCustomOpen] = useState(false);
   const [customType, setCustomType] = useState<DemoAlertType>("frost");
   const [customLevel, setCustomLevel] = useState<DemoLevel>("critical");
@@ -94,7 +96,7 @@ export default function DemoPanel({ properties }: { properties: DemoPropertyOpti
         property_id: selected.id,
         alert_type: alertType,
         level,
-        channels: channelsPayload(whatsapp),
+        channels: channelsPayload(whatsapp, push),
       });
       if (!res.ok) {
         setError(res.error);
@@ -111,7 +113,7 @@ export default function DemoPanel({ properties }: { properties: DemoPropertyOpti
         },
         ...prev,
       ]);
-      setInfo(whatsappNotice(res.data));
+      setInfo(resultNotice(res.data));
       if (res.data.notification) scheduleTicks(key, res.data.notification.id);
     } catch {
       setError(CONNECTION_ERROR);
@@ -194,10 +196,14 @@ export default function DemoPanel({ properties }: { properties: DemoPropertyOpti
             />
             WhatsApp (log + mockup)
           </label>
-          <label className="flex min-h-11 items-center gap-2 font-mono text-sm text-ink-soft">
-            <input type="checkbox" disabled className="h-4 w-4" />
+          <label className="flex min-h-11 items-center gap-2 font-mono text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={push}
+              onChange={(e) => setPush(e.target.checked)}
+              className="h-4 w-4"
+            />
             Push no celular
-            <span className="border border-line px-1.5 py-0.5 text-[10px] uppercase">aguardando PWA</span>
           </label>
         </fieldset>
 
@@ -303,7 +309,7 @@ export default function DemoPanel({ properties }: { properties: DemoPropertyOpti
               </header>
               <p className="font-mono text-[11px] text-ink-soft">
                 No app: criado · WhatsApp: {run.result.whatsapp === "sent" ? "registrado" : run.result.whatsapp === "off" ? "desligado" : "sem telefone"} ·
-                Push: {run.result.push === "off" ? "desligado" : run.result.push === "unavailable" ? "indisponível" : run.result.push === "sent" ? "enviado" : "falhou"}
+                Push: {PUSH_STATUS_LABELS[run.result.push]}
               </p>
               {run.result.notification && (
                 <WhatsAppMock

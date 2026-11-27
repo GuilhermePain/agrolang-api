@@ -49,8 +49,9 @@ export default async function DemoPage() {
           </p>
           <h1 className="font-display text-3xl italic text-ink">Gerador de alertas</h1>
           <p className="mt-1 max-w-2xl text-sm text-ink-soft">
-            Cria alertas no mesmo formato dos reais para mostrar como o produtor os recebe. Nenhuma mensagem é
-            enviada de verdade. Abra o painel do produtor em outra tela: ele atualiza sozinho a cada poucos segundos.
+            Cria alertas no mesmo formato dos reais para mostrar como o produtor os recebe. O push chega de verdade
+            nos celulares com notificações ativadas nesta conta; o WhatsApp é só simulado. Abra o painel do produtor
+            em outra tela: ele atualiza sozinho a cada poucos segundos.
           </p>
         </header>
 

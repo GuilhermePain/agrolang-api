@@ -1,7 +1,7 @@
 // Minimal service worker: installable PWA + offline fallback page.
 // Deliberately does NOT cache HTML, RSC payloads or API data: pages are
 // authenticated and carry producer data.
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC_CACHE = `static-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
 
@@ -47,4 +47,39 @@ self.addEventListener("fetch", (event) => {
       ),
     );
   }
+});
+
+// Web Push: the API sends { title, body, url }.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data.text() };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "AgroResiliente", {
+      body: data.body || "",
+      icon: "/icons/192",
+      badge: "/icons/192",
+      lang: "pt-BR",
+      vibrate: [200, 100, 200],
+      data: { url: data.url || "/" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/", self.location.origin);
+  // Only ever open our own pages.
+  const url = target.origin === self.location.origin ? target.href : self.location.origin;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (windows) => {
+      const open = windows[0];
+      if (!open) return self.clients.openWindow(url);
+      await open.focus();
+      return open.navigate(url).catch(() => self.clients.openWindow(url));
+    }),
+  );
 });

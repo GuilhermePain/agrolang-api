@@ -40,6 +40,7 @@ func testRouter(sessions handler.SessionLookup) http.Handler {
 		webhook:       handler.NewWebhookHandler(nil),
 		scan:          handler.NewScanHandler(nil),
 		demo:          handler.NewDemoHandler(nil, nil, push.Noop{}),
+		push:          handler.NewPushHandler(nil, ""),
 	})
 }
 
@@ -81,6 +82,9 @@ func TestRouter_ProtectedRoutesRequireSession(t *testing.T) {
 		{"DELETE", "/demo/alerts"},
 		{"POST", "/demo/resolve"},
 		{"POST", "/demo/notifications/x/advance"},
+		{"GET", "/push/public-key"},
+		{"POST", "/push/subscriptions"},
+		{"DELETE", "/push/subscriptions"},
 		{"GET", "/nope"},
 	}
 	auths := map[string]map[string]string{

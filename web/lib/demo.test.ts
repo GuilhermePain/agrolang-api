@@ -3,6 +3,7 @@ import {
   DEMO_ALERT_TYPES,
   DEMO_PRESETS,
   channelsPayload,
+  resultNotice,
   ticksFor,
   whatsappNotice,
   type DemoAlertResult,
@@ -60,9 +61,26 @@ describe("ticksFor", () => {
 });
 
 describe("channelsPayload", () => {
-  it("always includes in_app and adds whatsapp only when asked", () => {
-    expect(channelsPayload(false)).toEqual(["in_app"]);
-    expect(channelsPayload(true)).toEqual(["in_app", "whatsapp"]);
+  it("always includes in_app and adds the others only when asked", () => {
+    expect(channelsPayload(false, false)).toEqual(["in_app"]);
+    expect(channelsPayload(true, false)).toEqual(["in_app", "whatsapp"]);
+    expect(channelsPayload(true, true)).toEqual(["in_app", "whatsapp", "push"]);
+  });
+});
+
+describe("resultNotice", () => {
+  it("tells how to enable a phone when no device is subscribed", () => {
+    expect(resultNotice(result({ push: "no_devices" }))).toMatch(/Ativar notificações/);
+  });
+
+  it("joins push and whatsapp warnings", () => {
+    const notice = resultNotice(result({ push: "failed", whatsapp: "skipped_no_phone" }));
+    expect(notice).toMatch(/push falhou/);
+    expect(notice).toMatch(/telefone/);
+  });
+
+  it("is null when everything was delivered", () => {
+    expect(resultNotice(result({ push: "sent", whatsapp: "sent" }))).toBeNull();
   });
 });
 

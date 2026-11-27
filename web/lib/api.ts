@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { API_URL } from "./config";
 import type { DemoAlertResult, DemoChannel } from "./demo";
+import type { PushSubscriptionPayload } from "./push";
 import { getSessionToken } from "./session";
 import type {
   Alert,
@@ -175,6 +176,16 @@ export function login(email: string, password: string): Promise<SessionResponse>
 
 export function logout(): Promise<void> {
   return apiRequest<void>("/auth/logout", { method: "POST" });
+}
+
+// web push
+
+export function getPushPublicKey(): Promise<{ public_key: string }> {
+  return apiRequest<{ public_key: string }>("/push/public-key");
+}
+
+export function savePushSubscription(subscription: PushSubscriptionPayload): Promise<void> {
+  return apiRequest<void>("/push/subscriptions", { method: "POST", body: subscription });
 }
 
 // demo (pitch alert generator)

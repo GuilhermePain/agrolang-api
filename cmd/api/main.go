@@ -59,6 +59,16 @@ func main() {
 	signupRepo := repository.NewSignupRepository(pool)
 	notificationRepo := repository.NewNotificationRepository(pool)
 	demoRepo := repository.NewDemoRepository(pool)
+	pushRepo := repository.NewPushRepository(pool)
+
+	var pusher push.Sender = push.Noop{}
+	publicKey := ""
+	if cfg.VAPIDPublicKey != "" && cfg.VAPIDPrivateKey != "" {
+		publicKey = cfg.VAPIDPublicKey
+		pusher = push.NewWebPush(pushRepo, cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey, cfg.VAPIDSubject)
+	} else {
+		log.Println("push: VAPID keys not set, Web Push disabled")
+	}
 
 	weatherClient := weather.NewOpenMeteoClient(weather.WithBaseURL(cfg.OpenMeteoBaseURL))
 	notifierClient := notifier.NewClient(cfg.EvolutionAPIURL, cfg.EvolutionAPIKey)
@@ -79,7 +89,8 @@ func main() {
 		notifications: handler.NewNotificationHandler(notificationRepo),
 		webhook:       handler.NewWebhookHandler(notificationRepo),
 		scan:          scanHandler,
-		demo:          handler.NewDemoHandler(demoRepo, notificationRepo, push.Noop{}),
+		demo:          handler.NewDemoHandler(demoRepo, notificationRepo, pusher),
+		push:          handler.NewPushHandler(pushRepo, publicKey),
 	})
 
 	addr := ":" + cfg.HTTPPort
@@ -118,6 +129,7 @@ type routerDeps struct {
 	webhook       *handler.WebhookHandler
 	scan          *handler.ScanHandler
 	demo          *handler.DemoHandler
+	push          *handler.PushHandler
 }
 
 // newRouter assembles the HTTP handler. It is pure (no I/O) so the route
@@ -155,6 +167,7 @@ func newRouter(d routerDeps) http.Handler {
 	// Pitch/demo alert generator: logged-in users only, scoped to their own
 	// properties (see DemoHandler).
 	d.demo.Register(protected)
+	d.push.Register(protected)
 
 	root.Handle("/", handler.RequireSession(d.sessions)(protected))
 

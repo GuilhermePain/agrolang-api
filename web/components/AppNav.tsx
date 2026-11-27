@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { logoutAction } from "@/app/actions/auth";
 import { SproutIcon } from "./Icons";
+import PushToggle from "./PushToggle";
 
 const linkClass =
   "flex min-h-11 items-center justify-center rounded px-2 text-ink transition hover:bg-ink hover:text-paper sm:px-2.5";
@@ -46,6 +47,7 @@ export default function AppNav() {
           </Link>
         </div>
       </div>
+      <PushToggle />
     </nav>
   );
 }

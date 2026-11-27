@@ -1,5 +1,4 @@
-// Package push is the seam for Web Push notifications. Phase 1 of the demo
-// generator ships only the noop sender; the PWA work swaps in a real one.
+// Package push delivers Web Push notifications to subscribed devices.
 package push
 
 import (
@@ -11,12 +10,15 @@ import (
 // "unavailable", not as a failure.
 var ErrUnavailable = errors.New("push: no sender configured")
 
+// ErrNoDevices means the user has no device subscribed.
+var ErrNoDevices = errors.New("push: no subscribed device")
+
 // Sender delivers a push notification to every device the user subscribed.
 type Sender interface {
 	Send(ctx context.Context, userID, title, body string) error
 }
 
-// Noop is the sender used until real push exists.
+// Noop is the sender used when no VAPID keys are configured.
 type Noop struct{}
 
 func (Noop) Send(context.Context, string, string, string) error {

@@ -87,7 +87,7 @@ type demoAlertResponse struct {
 	Message      string                 `json:"message"`
 	// WhatsApp is "off", "sent" or "skipped_no_phone".
 	WhatsApp string `json:"whatsapp"`
-	// Push is "off", "sent", "unavailable" or "failed".
+	// Push is "off", "sent", "no_devices", "unavailable" or "failed".
 	Push string `json:"push"`
 }
 
@@ -163,12 +163,14 @@ func (h *DemoHandler) create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if channels[channelPush] {
-		title, _, _ := strings.Cut(message, "\n")
-		switch err := h.pusher.Send(r.Context(), user.ID, title, message); {
+		title, body, _ := strings.Cut(message, "\n")
+		switch err := h.pusher.Send(r.Context(), user.ID, title, body); {
 		case err == nil:
 			resp.Push = "sent"
 		case errors.Is(err, push.ErrUnavailable):
 			resp.Push = "unavailable"
+		case errors.Is(err, push.ErrNoDevices):
+			resp.Push = "no_devices"
 		default:
 			log.Printf("handler: demo push: %v", err)
 			resp.Push = "failed"
